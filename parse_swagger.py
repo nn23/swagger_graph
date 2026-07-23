@@ -71,12 +71,22 @@ def get_content(node: dict):
 def parse_file(file):
     with open(file, mode='r', encoding='utf-8') as stream:
         try:
+            # workaround to tab as separator
+            stream = stream.read().replace("\t", " ")
             return yaml.safe_load(stream)
         except yaml.YAMLError as exc:
             print(exc)
             sys.exit(1)
 
 def iter_schema(schemas: dict, schema_name, gr_obj: OpenAPIGraph):
+    if schemas[schema_name].get("properties", None) is None:
+        if schemas[schema_name].get("$ref", None) is not None:
+            inner_schema_name = schemas[schema_name]['$ref'].split('/')[-1]
+            gr_obj.add_schema(inner_schema_name)
+            gr_obj.add_edge(start_node=schema_name, end_node=inner_schema_name)
+            iter_schema(schemas, inner_schema_name, gr_obj)
+        else:
+            print(f'Unknown schema purpose: {schema_name}')
     for prop in schemas[schema_name]['properties']:
         if schemas[schema_name]['properties'][prop].get("$ref") is not None:
             inner_schema_name = schemas[schema_name]['properties'][prop].get("$ref").split('/')[-1]
@@ -124,6 +134,9 @@ def make_graph(swg: dict, **kwargs):
                     if kwargs.get('short_non_2xx', False) is True:  # short information for non 2xx HTTP
                         if not response.startswith("2"):
                             continue
+                    if swg['paths'][path][method]['responses'][response].get('content', None) is None:
+                        # responses like 201/204 are without body
+                        continue
                     gt = get_content(swg['paths'][path][method]['responses'][response])
                     for s in gt:
                         gr.add_response(gt[s])

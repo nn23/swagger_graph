@@ -44,19 +44,24 @@ def parse_vars(items):
 
 
 if '__main__' == __name__:
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(formatter_class=argparse.RawTextHelpFormatter)
 
     parser.add_argument(
-        "swagger", type=str, help="Путь к входному файлу swagger.yaml"
+        "swagger", type=str, help="Path to input swagger.yaml"
     )
     parser.add_argument(
-        "output_path", type=str, help="Путь выходному файлу"
+        "output_path", type=str, help="Path to output folder"
     )
     parser.add_argument(
-        "--format", type=str, help="Тип выходного файла", choices=['png', 'pdf'], default='png'
+        "--format", type=str, help="Output file type", choices=['png', 'pdf'], default='png'
     )
     parser.add_argument(
-        "--options", type=str, help="key=value набор дополнительных параметров", metavar="KEY=VALUE",
+        "--options", type=str, help="""key=value pairs with additional parameters.
+- only_2xx - add in graph only HTTP 2xx responses, true/false
+- short_non_2xx - if presented, for non-2xx HTTP responses add only short description, true/false
+- skip_content_type_level - dont add content type level to graph, true/false
+- font_name - name of preferred font for output graph. must be string surrounded by double quotes""",
+        metavar="KEY=VALUE",
         nargs='+'
     )
     args = parser.parse_args()
@@ -64,14 +69,14 @@ if '__main__' == __name__:
 
     swagger_file = pathlib.Path(args.swagger)
     if not swagger_file.exists():
-        print(f"Ошибка: Файл '{args.swg}' не найден.", file=sys.stderr)
+        print(f"Error: File '{args.swagger}' not found.", file=sys.stderr)
         sys.exit(1)
 
     path = pathlib.Path(args.output_path)
     if "~" in args.output_path:
         path = path.expanduser()
     if not path.exists():
-        print(f"Ошибка: Папка '{args.output_path}' не найдена.", file=sys.stderr)
+        print(f"Error. Folder '{args.output_path}' not found.", file=sys.stderr)
         sys.exit(1)
 
     # Вызов функции конвертации
