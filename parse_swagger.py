@@ -87,18 +87,19 @@ def iter_schema(schemas: dict, schema_name, gr_obj: OpenAPIGraph):
             iter_schema(schemas, inner_schema_name, gr_obj)
         else:
             print(f'Unknown schema purpose: {schema_name}')
-    for prop in schemas[schema_name]['properties']:
-        if schemas[schema_name]['properties'][prop].get("$ref") is not None:
-            inner_schema_name = schemas[schema_name]['properties'][prop].get("$ref").split('/')[-1]
-            gr_obj.add_schema(inner_schema_name)
-            gr_obj.add_edge(start_node=schema_name, end_node=inner_schema_name)
-            iter_schema(schemas, inner_schema_name, gr_obj)
-        if schemas[schema_name]['properties'][prop].get("items") is not None:
-            if schemas[schema_name]['properties'][prop]['items'].get("$ref") is not None:
-                inner_schema_name = schemas[schema_name]['properties'][prop]['items'].get("$ref").split('/')[-1]
+    else:
+        for prop in schemas[schema_name]['properties']:
+            if schemas[schema_name]['properties'][prop].get("$ref") is not None:
+                inner_schema_name = schemas[schema_name]['properties'][prop].get("$ref").split('/')[-1]
                 gr_obj.add_schema(inner_schema_name)
                 gr_obj.add_edge(start_node=schema_name, end_node=inner_schema_name)
                 iter_schema(schemas, inner_schema_name, gr_obj)
+            if schemas[schema_name]['properties'][prop].get("items") is not None:
+                if schemas[schema_name]['properties'][prop]['items'].get("$ref") is not None:
+                    inner_schema_name = schemas[schema_name]['properties'][prop]['items'].get("$ref").split('/')[-1]
+                    gr_obj.add_schema(inner_schema_name)
+                    gr_obj.add_edge(start_node=schema_name, end_node=inner_schema_name)
+                    iter_schema(schemas, inner_schema_name, gr_obj)
 
 def make_graph(swg: dict, **kwargs):
     gr = OpenAPIGraph()
