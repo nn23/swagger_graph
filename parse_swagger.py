@@ -65,7 +65,10 @@ def get_content(node: dict):
     for content_type in node['content'].keys():
         for cp in node['content'][content_type].keys():
             if cp == 'schema':
-                ct_schemas[content_type] = node['content'][content_type]['schema']['$ref'].split('/')[-1]
+                if node['content'][content_type]['schema'].get('$ref') is not None:
+                    ct_schemas[content_type] = node['content'][content_type]['schema']['$ref'].split('/')[-1]
+                else:
+                    ct_schemas[content_type] = None
     return ct_schemas
 
 def parse_file(file):
@@ -136,10 +139,16 @@ def make_graph(swg: dict, **kwargs):
                         if not response.startswith("2"):
                             continue
                     if swg['paths'][path][method]['responses'][response].get('content', None) is None:
+                        if response == "200":
+                            print(f'{method.upper()} {path}: {response} has empty body')
                         # responses like 201/204 are without body
                         continue
                     gt = get_content(swg['paths'][path][method]['responses'][response])
-                    for s in gt:
+                    for s in gt.keys():
+                        if gt[s] is None:
+                            # warning about report with empty schema
+                            print(f'{method.upper()} {path}: {response} has empty schema declaration')
+                            continue
                         gr.add_response(gt[s])
                         if kwargs.get('skip_content_type_level', False) is False:
                             ct_node_id = gr.add_content_type(ct=s, method=method, path=path, resp_code=response)
