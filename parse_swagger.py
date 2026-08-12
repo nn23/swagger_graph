@@ -3,10 +3,22 @@ from dataclasses import dataclass
 import sys
 import yaml
 
+@dataclass
+class Nodes:
+    # class-wrapper around of the set() for catching None values
+    nodes = set()
+
+    def add(self, value):
+        if value is None:
+            raise ValueError
+        self.nodes.add(value)
+
+    def __iter__(self):
+        return self.nodes.__iter__()
 
 @dataclass
 class OpenAPIGraph:
-    nodes = set()
+    nodes = Nodes()
     edges = dict() # of sets
     info = dict()
 
