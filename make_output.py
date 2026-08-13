@@ -30,6 +30,9 @@ def make_graph_file(gr: OpenAPIGraph, path, **kwargs):
         if tp is not None:
             if tp == 'resp_code':
                 shape = 'egg'
+            elif tp == 'request_body':
+                shape = 'egg'
+                node_bg_color= '#FAEDCB'
             elif tp == 'method':
                 label = f"<<B>{label}\n</B>>"
                 shape = 'box'

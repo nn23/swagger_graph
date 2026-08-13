@@ -61,6 +61,12 @@ class OpenAPIGraph:
         self.info[node_id] = {"type": "resp_code", "label": code}
         return node_id
 
+    def add_request_body(self, method, path):
+        node_id = self.get_method_node_id(method, path) + "_req_body"
+        self.nodes.add(node_id)
+        self.info[node_id] = {"type": "request_body", "label": "Req"}
+        return node_id
+
     def add_request(self, name):
         self.nodes.add(name)
         self.info[name] = {"type": "request", "label": name}
@@ -123,20 +129,25 @@ def make_graph(swg: dict, **kwargs):
             method_node_id = gr.add_method(method=method, path=path)
             if swg['paths'][path][method].get('requestBody') is not None:
                 gt = get_content(swg['paths'][path][method]['requestBody'])
-                # bd_id = gr.add_body_node(method=method, path=path)  # add body level instead method
-                # gr.add_edge(start_node=method_node_id, end_node=bd_id)
+                bd_id = gr.add_request_body(method=method, path=path)
+                gr.add_edge(start_node=method_node_id, end_node=bd_id)
                 for s in gt.keys():
+                    if gt[s] is None:
+                        ct_node_id = gr.add_content_type(ct=s, method=method, path=path)
+                        gr.add_edge(
+                            start_node=bd_id,
+                            end_node=ct_node_id)
+                        continue
                     gr.add_request(gt[s])
                     if kwargs.get('skip_content_type_level', False) is False:
                         ct_node_id = gr.add_content_type(ct=s, method=method, path=path)
                         gr.add_edge(
-                            # start_node=bd_id,  # add body level instead method
-                            start_node=method_node_id,
+                            start_node=bd_id,
                             end_node=ct_node_id)
                         gr.add_edge(start_node=ct_node_id,
                                     end_node=gt[s])
                     else:
-                        gr.add_edge(start_node=method_node_id,
+                        gr.add_edge(start_node=bd_id,
                                     end_node=gt[s])
             if swg['paths'][path][method].get('responses') is not None:
                 for response in swg['paths'][path][method]['responses'].keys():
