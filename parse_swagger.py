@@ -32,9 +32,12 @@ class OpenAPIGraph:
         self.info[node_id] = {"type": "method", "label": f"{method.upper()} {path}"}
         return node_id
 
-    def add_schema(self, name):
+    def add_schema(self, name, orphaned=False):
         self.nodes.add(name)
-        self.info[name] = {"type": "schema", "label": name}
+        if orphaned:
+            self.info[name] = {"type": "orphaned", "label": name}
+        else:
+            self.info[name] = {"type": "schema", "label": name}
 
     def add_response(self, name):
         self.nodes.add(name)
@@ -107,7 +110,7 @@ def iter_schema(schemas: dict, schema_name, gr_obj: OpenAPIGraph):
             gr_obj.add_edge(start_node=schema_name, end_node=inner_schema_name)
             iter_schema(schemas, inner_schema_name, gr_obj)
         else:
-            print(f'Unknown schema purpose: {schema_name}')
+            gr_obj.add_schema(schema_name)
     else:
         for prop in schemas[schema_name]['properties']:
             if schemas[schema_name]['properties'][prop].get("$ref") is not None:
@@ -133,10 +136,11 @@ def make_graph(swg: dict, **kwargs):
                 gr.add_edge(start_node=method_node_id, end_node=bd_id)
                 for s in gt.keys():
                     if gt[s] is None:
-                        ct_node_id = gr.add_content_type(ct=s, method=method, path=path)
-                        gr.add_edge(
-                            start_node=bd_id,
-                            end_node=ct_node_id)
+                        if kwargs.get('skip_content_type_level', False) is False:
+                            ct_node_id = gr.add_content_type(ct=s, method=method, path=path)
+                            gr.add_edge(
+                                start_node=bd_id,
+                                end_node=ct_node_id)
                         continue
                     gr.add_request(gt[s])
                     if kwargs.get('skip_content_type_level', False) is False:
@@ -149,6 +153,7 @@ def make_graph(swg: dict, **kwargs):
                     else:
                         gr.add_edge(start_node=bd_id,
                                     end_node=gt[s])
+                    iter_schema(schemas=swg['components']['schemas'], schema_name=gt[s], gr_obj=gr)
             if swg['paths'][path][method].get('responses') is not None:
                 for response in swg['paths'][path][method]['responses'].keys():
                     if kwargs.get('only_2xx', False) is True:  # output only HTTP 2xx and body
@@ -186,4 +191,8 @@ def make_graph(swg: dict, **kwargs):
                             gr.add_edge(start_node=code_node_id,
                                         end_node=gt[s])
                         iter_schema(schemas = swg['components']['schemas'], schema_name=gt[s], gr_obj=gr)
+    # seek for orphaned schemas
+    for schema in swg['components']['schemas'].keys():
+        if schema not in gr.nodes:
+            gr.add_schema(name=schema, orphaned=True)
     return gr

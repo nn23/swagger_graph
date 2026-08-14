@@ -52,6 +52,11 @@ def make_graph_file(gr: OpenAPIGraph, path, **kwargs):
                 node_bg_color = '#DBCDF0'
                 color = node_bg_color
                 style = 'filled'
+            elif tp == 'orphaned':
+                node_bg_color = '#c1121f'
+                color = node_bg_color
+                style = 'filled'
+                font_color = 'white'
         g.node(name=nd, label = label, shape=shape, color=color, fillcolor=node_bg_color, style=style,
                fontcolor=font_color,
                fontname=font_name
